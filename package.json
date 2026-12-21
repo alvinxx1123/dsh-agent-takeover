@@ -1,0 +1,75 @@
+{
+  "name": "dsh-agent-takeover",
+  "version": "0.1.0",
+  "description": "Local-first DSH handoffs with source-linked recall, checked previews and incremental continuation.",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./client": "./client/index.cjs",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "dsh-takeover": "bin/dsh-takeover.js"
+  },
+  "files": [
+    "src",
+    "client",
+    "ui",
+    "bin",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE",
+    "scripts/benchmark.js",
+    "docs"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "benchmark": "node scripts/benchmark.js"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "codex",
+    "claude-code",
+    "antigravity",
+    "gemini",
+    "handoff",
+    "context-engineering"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.19.0",
+    "dsh": ">=0.2.0-rc.2 <0.4.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "*",
+    "@deepseek-ai/dsh-tools": "*",
+    "react": "^18.3.1 || ^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "@deepseek-ai/cordis": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-tools": {
+      "optional": true
+    }
+  }
+}

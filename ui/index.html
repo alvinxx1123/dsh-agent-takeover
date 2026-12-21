@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="claude">
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>
+    跨端接力
+  </title>
+  <link rel="stylesheet" href="__BASE__/ui.css" />
+
+  <main>
+    <header class="topbar">
+      <div class="brand-group">
+        <span class="logo-mark" aria-hidden="true">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 28 28"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.3"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M3 13v-1a5 5 0 0 1 5-5h15m-5-5 5 5-5 5M25 15v1a5 5 0 0 1-5 5H5m5 5-5-5 5-5" />
+          </svg>
+        </span>
+        <h1>跨端接力</h1>
+        <span class="badge">v0.1.0</span>
+      </div>
+      <div class="header-actions">
+        <div class="theme-switch" id="themeSwitch" role="group" aria-label="主题风格">
+          <button type="button" class="theme-opt" data-theme-set="claude" aria-pressed="true" title="Claude 暖象牙陶烬橙风格">
+            <svg class="brand-ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+              <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93 4.93 19.07" />
+            </svg>
+            <span>Claude</span>
+          </button>
+          <button type="button" class="theme-opt" data-theme-set="deepseek" aria-pressed="false" title="DeepSeek 纯净科技蓝风格">
+            <svg class="brand-ic" width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M21.5 11.2c-.8-.3-1.7.1-2.4.5-.5.3-1 .3-1.4-.1-1.3-1.4-3.2-2.6-5.7-2.6-1.5 0-2.8.4-3.9 1.1-.6-.9-1.8-1.5-3.1-1.5-.6 0-.9.6-.5 1.1.7.8 1.2 1.8 1.2 2.8 0 3.7 3.2 6.5 7.4 6.5 4.4 0 7.9-2.8 8.7-6.6.1-.5-.1-1-.3-1.2Zm-8.2 3.3a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4Z" />
+            </svg>
+            <span>DeepSeek</span>
+          </button>
+        </div>
+        <button class="btn btn-ghost" id="history">接力历史</button>
+        <button class="btn" id="refresh">↻ 刷新</button>
+      </div>
+    </header>
+
+    <section class="kpi-grid" id="kpiGrid" aria-label="会话概览">
+      <div class="kpi-card">
+        <span class="kpi-label">本机会话</span>
+        <strong class="kpi-val" id="kpiTotal">—</strong>
+        <span class="kpi-sub" id="kpiWsSub">扫描中…</span>
+      </div>
+      <button type="button" class="kpi-card kpi-interactive" id="kpiBreakCard">
+        <span class="kpi-label">中断待恢复</span>
+        <strong class="kpi-val kpi-accent" id="kpiBreak">—</strong>
+        <span class="kpi-sub" id="kpiBreakSub">429 / 上下文满</span>
+      </button>
+      <div class="kpi-card">
+        <span class="kpi-label">原日志体量</span>
+        <strong class="kpi-val" id="kpiVolume">—</strong>
+        <span class="kpi-sub" id="kpiTokSub">可高比例压缩接力</span>
+      </div>
+      <button type="button" class="kpi-card kpi-interactive" id="kpiHistCard">
+        <span class="kpi-label">已接力记录</span>
+        <strong class="kpi-val" id="kpiHist">—</strong>
+        <span class="kpi-sub">点击查看历史与增量</span>
+      </button>
+    </section>
+
+    <div class="toolbar-card">
+      <div class="bar">
+        <label class="search"
+          ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <circle cx="10.5" cy="10.5" r="7" />
+            <path d="m16 16 5.5 5.5" /></svg
+          ><input id="q" type="search" aria-label="搜索" placeholder="搜索任务、项目、文件路径或下一步" /><kbd>
+            /
+          </kbd></label
+        >
+        <select id="ws" aria-label="工作区">
+          <option value="">全部工作区</option>
+        </select>
+        <select id="agent" aria-label="来源">
+          <option value="">全部来源</option>
+        </select>
+        <select id="sort" class="sr-only" aria-label="排序">
+          <option>最近更新</option>
+          <option>中断优先</option>
+          <option>日志体积</option>
+          <option>Token 总量</option>
+        </select>
+        <div class="seg-group" id="sortSeg" role="group" aria-label="排序方式">
+          <button type="button" data-sort="0" aria-pressed="true">最近更新</button>
+          <button type="button" data-sort="1" aria-pressed="false">中断优先</button>
+          <button type="button" data-sort="2" aria-pressed="false">日志体积</button>
+          <button type="button" data-sort="3" aria-pressed="false">Token 量</button>
+        </div>
+        <div class="view-switch" id="viewSwitch" role="group" aria-label="视图切换">
+          <button type="button" data-view="list" aria-pressed="true" title="列表视图" aria-label="列表视图">
+            <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <path d="M3 5h14M3 10h14M3 15h14" />
+            </svg>
+          </button>
+          <button type="button" data-view="grid" aria-pressed="false" title="双列卡片视图" aria-label="双列卡片视图">
+            <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="6" height="6" rx="1.5" />
+              <rect x="11" y="3" width="6" height="6" rx="1.5" />
+              <rect x="3" y="11" width="6" height="6" rx="1.5" />
+              <rect x="11" y="11" width="6" height="6" rx="1.5" />
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="ws-pills" id="wsPills" aria-label="按工作区快速筛选"></div>
+      <nav id="tabs" aria-label="会话状态"></nav>
+    </div>
+
+    <div id="rows" aria-live="polite">正在读取本机会话…</div>
+    <div id="dock" hidden class="flex">
+      <span id="count"></span><button id="clear">清空</button
+      ><button id="merge" class="btn primary">预览合并</button>
+    </div>
+    <p class="muted footer-note">
+      扫描范围内最多显示 250 条会话 · 点击任意会话预览交接内容 · 勾选多条可一键合并接力
+    </p>
+  </main>
+
+  <dialog aria-labelledby="heading" id="drawer">
+    <header>
+      <div class="drawer-title">
+        <h2 id="heading">确认接力</h2>
+      </div>
+      <button class="btn" id="close">关闭 ×</button>
+    </header>
+    <article id="body">
+      <section class="panel-card">
+        <div class="tops">
+          <b>目标工作区</b
+          ><select id="target" aria-label="目标工作区"></select>
+        </div>
+        <div id="path"></div>
+        <div id="branch"></div>
+        <div id="historyHint"></div>
+      </section>
+      <div id="sources"></div>
+      <div class="options">
+        <label>任务类型<select id="task"></select></label>
+        <label
+          >压缩强度<select id="detail">
+            <option value="compact">精简</option>
+            <option value="standard" selected>标准</option>
+            <option value="deep">深度</option>
+          </select></label
+        >
+        <label
+          >压缩引擎<select id="engine">
+            <option value="local">本地规则</option>
+            <option value="host">DSH 模型</option>
+            <option value="custom">自选模型</option>
+          </select></label
+        >
+      </div>
+      <section id="remote" hidden class="panel-card">
+        <div id="custom" hidden>
+          <input
+            id="url"
+            type="url"
+            placeholder="Base URL · https://api.deepseek.com/v1"
+            aria-label="Base URL"
+          /><input id="model" placeholder="模型名" aria-label="模型名" /><input
+            id="secret"
+            type="password"
+            autocomplete="off"
+            placeholder="API Key（仅本页有效）"
+            aria-label="API Key"
+          />
+        </div>
+        <p class="muted">
+          仅点击下方按钮后，向所选服务发送经规则脱敏的目标、计划、来源标识、近期操作、提交信息、文件状态、补充与引用片段。DSH
+          模式可能使用宿主环境配置的远程服务。请先核对完整文档。
+        </p>
+        <details>
+          <summary>核对将发给模型的字段</summary>
+          <pre id="outbound"></pre>
+        </details>
+        <button class="btn" id="refine">同意发送并精炼</button>
+      </section>
+      <p id="message" role="alert"></p>
+      <div id="editor">
+        <div id="summary"></div>
+        <h3><label for="plan">交给 DSH 的下一步</label></h3>
+        <textarea id="plan" rows="3" placeholder="每行一项，确认后按此计划执行"></textarea>
+        <div class="tops draft-bar">
+          <small>按来源和目标暂存到本页，关闭页面后清除。</small><button id="resetDraft">恢复自动计划</button>
+        </div>
+        <h3><label for="extra">补充要求</label></h3>
+        <textarea id="extra" rows="2" placeholder="可选，例如仅给出方案，暂不修改文件"></textarea>
+        <div id="checks"></div>
+        <details>
+          <summary>来源约束与当前进度</summary>
+          <div id="rules"></div>
+        </details>
+        <details>
+          <summary>实时 Git、项目规范与经验卡</summary>
+          <pre id="git"></pre>
+        </details>
+        <details id="recall">
+          <summary>回查原会话 · 补充上下文</summary>
+          <div class="flex">
+            <input type="search" placeholder="搜索原会话或工具结果" aria-label="关键词" id="query" /><button
+              class="btn"
+              id="search"
+            >
+              搜索
+            </button>
+          </div>
+          <label class="toggle-row"><input type="checkbox" id="tools" /><span>包含工具调用与报错</span></label>
+          <div id="phases" class="phase-list"></div>
+          <div id="matches" class="match-list"></div>
+        </details>
+        <div id="pins"></div>
+        <details id="doc">
+          <summary>完整交接文档</summary>
+          <pre id="md"></pre>
+        </details>
+      </div>
+    </article>
+    <footer>
+      <small id="status" role="status"></small>
+      <div class="end">
+        <div class="menu">
+          <button class="btn" id="more" aria-expanded="false" aria-controls="actions">更多 ▴</button>
+          <div id="actions" hidden>
+            <button id="preview">查看文档</button><button id="copy">仅复制</button
+            ><button id="download">导出 .md</button><button id="lesson">沉淀经验卡</button>
+          </div>
+        </div>
+        <button class="btn primary" id="launch" disabled>确认并开始接力 →</button>
+      </div>
+    </footer>
+  </dialog>
+  <dialog id="log" aria-label="接力历史">
+    <header>
+      <h2>接力历史</h2>
+      <button class="btn" id="closeLog">关闭</button>
+    </header>
+    <article id="entries"></article>
+    <footer><button id="wipe" class="btn btn-ghost">清除本地接力历史</button></footer>
+  </dialog>
+  <dialog id="card" aria-label="沉淀经验卡">
+    <header>
+      <h2>沉淀经验卡</h2>
+      <button class="btn" id="closeCard">取消</button>
+    </header>
+    <article>
+      <section id="lessonPath" class="panel-card"></section>
+      <p>每行一条，确认后追加到项目，下次接力会读取。请删除临时要求和敏感内容。</p>
+      <textarea id="lessons" aria-label="经验内容" rows="9"></textarea>
+      <p id="lessonMsg"></p>
+    </article>
+    <footer><button class="btn primary" id="save">保存经验</button></footer>
+  </dialog>
+  <script>
+    const API_BASE = '__BASE__'
+  </script>
+  <script type="module" src="__BASE__/ui.js"></script>
+</html>
