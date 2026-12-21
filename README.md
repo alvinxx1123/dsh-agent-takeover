@@ -1,11 +1,27 @@
-# 跨端接力 · dsh-agent-takeover
+<p align="center">
+  <img src="docs/images/logo.svg" width="96" height="96" alt="dsh-agent-takeover logo" />
+</p>
 
-> `v0.1.0` · `Node.js >= 22.19.0` · `零第三方运行时依赖` · `MIT License`
+<h1 align="center">跨端接力 · dsh-agent-takeover</h1>
 
-**面向 DeepSeek Harness (DSH) 的零依赖原生跨端会话接力插件。**  
+<p align="center">
+  <strong>面向 DeepSeek Harness (DSH) 的零依赖原生跨端会话接力插件</strong>
+</p>
+
+<p align="center">
+  <code>v0.1.0</code> · <code>Node.js &gt;= 22.19.0</code> · <code>零第三方运行时依赖</code> · <code>MIT License</code>
+</p>
+
+<p align="center">
+  <strong>简体中文</strong> · <a href="./README.en.md">English</a>
+</p>
+
+<p align="center">
+  <a href="docs/context-engineering.md">上下文工程设计</a> ·
+  <a href="docs/privacy.md">隐私与数据流</a>
+</p>
+
 当你在 **Codex、Claude Code、Gemini CLI、Antigravity** 等工具中遇到 `429` 限流、上下文爆满或需要切换模型时，一键将原始百万级 Token 会话日志压缩为高信噪比、可回溯的「交接胶囊（Handoff Capsule）」，结合本地实时 Git 状态与项目规范，直接在 DSH 中无损继续工作。
-
-[上下文工程设计](docs/context-engineering.md) · [隐私与数据流](docs/privacy.md) · [版本与验证](docs/release.md)
 
 ## 界面预览
 
@@ -59,7 +75,7 @@
 
 环境要求：**Node.js ≥ 22.19.0**，**DSH ≥ 0.2.0-rc.2**。
 
-### 方式一：通过 npm / 插件市场安装（发布后推荐）
+### 方式一：通过 npm / 插件市场安装（推荐）
 
 ```bash
 # DSH Desktop
