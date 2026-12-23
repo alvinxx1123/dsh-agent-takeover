@@ -342,6 +342,7 @@ export function mountWebRoutes(ctx, config = {}) {
     return targetCtx.webServer.register({
       kind: 'prefix',
       path: mountPath,
+      auth: 'required',
       handler,
     })
   }

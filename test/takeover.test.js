@@ -578,6 +578,7 @@ test('v0.5 mounts DSH host webServer prefix route and registers native sidebar.p
     assert.equal(registeredRoutes.length, 1)
     assert.equal(registeredRoutes[0].kind, 'prefix')
     assert.equal(registeredRoutes[0].path, '/api/agent-takeover')
+    assert.equal(registeredRoutes[0].auth, 'required')
 
     // Verify prefixed UI + API routes via the mounted webServer handler
     const invokeMounted = async (reqPath) => {

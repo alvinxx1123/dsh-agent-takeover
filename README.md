@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <code>v0.1.0</code> · <code>Node.js &gt;= 22.19.0</code> · <code>零第三方运行时依赖</code> · <code>MIT License</code>
+  <code>v0.1.1</code> · <code>Node.js &gt;= 22.19.0</code> · <code>零第三方运行时依赖</code> · <code>MIT License</code>
 </p>
 
 <p align="center">
@@ -73,7 +73,7 @@
 
 ## 快速安装
 
-环境要求：**Node.js ≥ 22.19.0**，**DSH ≥ 0.2.0-rc.2**。
+环境要求：**Node.js ≥ 22.19.0**，**DSH ≥ 0.2.3**。
 
 ### 方式一：通过 npm / 插件市场安装（推荐）
 
@@ -100,7 +100,7 @@ dsh plugin --profile web add github:alvinxx1123/dsh-agent-takeover
 npm pack
 
 # 2. 安装到 DSH Desktop（macOS）
-npx -y @deepseek-ai/dsh@next plugin --profile desktop add "$PWD/dsh-agent-takeover-0.1.0.tgz"
+npx -y @deepseek-ai/dsh@next plugin --profile desktop add "$PWD/dsh-agent-takeover-0.1.1.tgz"
 
 # 3. 完全退出（Cmd + Q）并重新打开 DSH Desktop
 ```

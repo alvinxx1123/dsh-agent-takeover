@@ -1,6 +1,6 @@
 {
   "name": "dsh-agent-takeover",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Local-first DSH handoffs with source-linked recall, checked previews and incremental continuation.",
   "type": "module",
   "main": "src/index.js",
@@ -41,7 +41,7 @@
   "license": "MIT",
   "engines": {
     "node": ">=22.19.0",
-    "dsh": ">=0.2.0-rc.2 <0.4.0"
+    "dsh": ">=0.2.3 <0.4.0"
   },
   "dsh": {
     "bundle": {
