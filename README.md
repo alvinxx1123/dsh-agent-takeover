@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <code>v0.2.0</code> · <code>Node.js &gt;= 22.19.0</code> · <code>零第三方运行时依赖</code> · <code>MIT License</code>
+  <code>v0.2.1</code> · <code>Node.js &gt;= 22.19.0</code> · <code>零第三方运行时依赖</code> · <code>MIT License</code>
 </p>
 
 <p align="center">
@@ -111,7 +111,7 @@ dsh plugin --profile web add github:alvinxx1123/dsh-agent-takeover
 npm pack
 
 # 2. 安装到 DSH Desktop（macOS）
-npx -y @deepseek-ai/dsh@next plugin --profile desktop add "$PWD/dsh-agent-takeover-0.2.0.tgz"
+npx -y @deepseek-ai/dsh@next plugin --profile desktop add "$PWD/dsh-agent-takeover-0.2.1.tgz"
 
 # 3. 完全退出（Cmd + Q）并重新打开 DSH Desktop
 ```
@@ -194,7 +194,7 @@ node bin/dsh-takeover.js recall --agent codex --session "$SESSION_ID" --query "A
 ## 开发与测试
 
 ```bash
-# 运行全部 31 项单元测试
+# 运行全部 32 项单元测试
 npm test
 
 # 运行解析与缓存性能基准

@@ -1,7 +1,15 @@
 {
   "name": "dsh-agent-takeover",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Local-first DSH handoffs with source-linked recall, handoff receipts, checked previews and incremental continuation.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alvinxx1123/dsh-agent-takeover.git"
+  },
+  "homepage": "https://github.com/alvinxx1123/dsh-agent-takeover#readme",
+  "bugs": {
+    "url": "https://github.com/alvinxx1123/dsh-agent-takeover/issues"
+  },
   "type": "module",
   "main": "src/index.js",
   "exports": {

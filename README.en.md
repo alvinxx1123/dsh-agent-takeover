@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <code>v0.2.0</code> · <code>Node.js &gt;= 22.19.0</code> · <code>0 Runtime Dependencies</code> · <code>MIT License</code>
+  <code>v0.2.1</code> · <code>Node.js &gt;= 22.19.0</code> · <code>0 Runtime Dependencies</code> · <code>MIT License</code>
 </p>
 
 <p align="center">
@@ -111,7 +111,7 @@ dsh plugin --profile web add github:alvinxx1123/dsh-agent-takeover
 npm pack
 
 # 2. Install into DSH Desktop (macOS)
-npx -y @deepseek-ai/dsh@next plugin --profile desktop add "$PWD/dsh-agent-takeover-0.2.0.tgz"
+npx -y @deepseek-ai/dsh@next plugin --profile desktop add "$PWD/dsh-agent-takeover-0.2.1.tgz"
 
 # 3. Fully quit (Cmd + Q) and reopen DSH Desktop
 ```
