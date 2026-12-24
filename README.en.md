@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <code>v0.1.1</code> · <code>Node.js &gt;= 22.19.0</code> · <code>0 Runtime Dependencies</code> · <code>MIT License</code>
+  <code>v0.2.0</code> · <code>Node.js &gt;= 22.19.0</code> · <code>0 Runtime Dependencies</code> · <code>MIT License</code>
 </p>
 
 <p align="center">
@@ -36,6 +36,16 @@ When you hit a `429` rate limit, context overflow, or simply want to switch mode
 ### Confirmation Drawer · Mission, Next Steps & Milestone Recall
 ![Confirmation Drawer](docs/images/confirm-drawer.png)
 
+### Handoff Receipts · Status, Tools/Recall and Stall Detection
+![Handoff Receipts and Stall Detection](docs/images/receipt-history-demo.png)
+
+## Quick Start (30 seconds)
+
+1. Keep working in Codex / Claude Code / Gemini CLI / Antigravity; stop when you hit 429, a nearly full context window, or want to switch models.
+2. Open **Agent Takeover** in the DSH left sidebar, pick the session, and review the mission, next steps, and supplements.
+3. Click **Confirm & Launch**; the plugin creates or reuses a DSH session and dispatches the handoff capsule.
+4. Open **Handoff History** to see receipts: first-turn completed, tool running, possibly stalled, or error. Use **Open DSH Session** to inspect or continue.
+
 ## Key Features
 
 - **Zero Runtime Dependencies**: Built purely on native Node.js modules—no build step, safe for `--ignore-scripts` installation.
@@ -45,6 +55,7 @@ When you hit a `429` rate limit, context overflow, or simply want to switch mode
   - **Stage 2 Optional Model Refinement**: Optionally refine with the DSH host model or any OpenAI-compatible endpoint (including local Ollama), with deterministic redaction and an outbound field preview before sending.
 - **On-Demand Lossless Recall (`takeover_recall`)**: Source logs remain strictly read-only. Inspect and pin exact turns from the confirmation drawer, or let the resumed DSH agent query `takeover_recall` only when stuck.
 - **Multi-Session Merge & Incremental Delta Handoff**: Merge multiple related sessions into one capsule, and push incremental deltas to an existing DSH session whenever the source session grows.
+- **Handoff Receipts & Stall Detection**: After dispatch, the plugin listens to the target DSH session's `session/event` stream and shows **admitted / running / first turn completed / error / stopped / possibly stalled** in Handoff History. Receipts include first-step and first-tool timings, tool and `takeover_recall` counts, token usage, and a redacted preview of the latest assistant reply. A session is flagged when it has not started for 120s or has no progress for 300s (a running tool is not flagged); tune with `DSH_TAKEOVER_FIRST_STEP_TIMEOUT_MS` / `DSH_TAKEOVER_IDLE_TIMEOUT_MS`. Receipts persist in `~/.dsh/takeover-receipts.json`, and "first turn completed" is deliberately not called task completion.
 - **Claude & DeepSeek Dual Themes**: Includes 4-card KPI overview, workspace quick-filter pills, segmented sorting, and List / Grid layout switching.
 
 ## Architecture & How It Works
@@ -100,7 +111,7 @@ dsh plugin --profile web add github:alvinxx1123/dsh-agent-takeover
 npm pack
 
 # 2. Install into DSH Desktop (macOS)
-npx -y @deepseek-ai/dsh@next plugin --profile desktop add "$PWD/dsh-agent-takeover-0.1.1.tgz"
+npx -y @deepseek-ai/dsh@next plugin --profile desktop add "$PWD/dsh-agent-takeover-0.2.0.tgz"
 
 # 3. Fully quit (Cmd + Q) and reopen DSH Desktop
 ```
@@ -125,6 +136,19 @@ node bin/dsh-takeover.js recall --agent codex --session "$SESSION_ID" --query "A
 4. **Recall & Pin Source Turns**: Expand **Recall Source Session** to jump by milestone range (e.g. `T1-28`) or search by keyword, then click **Pin to Capsule** to include verbatim excerpts.
 5. **Launch or Save Lesson Cards**: Click **Confirm & Launch →** to create a DSH session and enqueue the handoff capsule immediately, or use **More ▴** to copy, export `.md`, or append reusable project lessons to `.dsh/takeover-lessons.md`.
 6. **Incremental Delta Handoff**: When the source session gains new turns later, open **Handoff History** (or the drawer hint) and select **Send New Turns Only** to append an incremental delta to the existing DSH session.
+7. **Check Handoff Receipts**: Open **Handoff History** to see each target session's status, timing, tool/recall counts, token usage, and redacted reply preview; active receipts refresh every 5 seconds. Use **Open DSH Session** to inspect the result or continue. Status reflects session progress, not task acceptance.
+
+### How to read a receipt
+
+| Status | Meaning |
+| :--- | :--- |
+| Admitted | The target DSH session accepted the dispatch; the first turn has not started |
+| Running | The first turn has started |
+| Tool running | A tool call is executing; this is not flagged as stalled |
+| First turn completed | The agent returned for that turn; not proof of task acceptance |
+| Possibly stalled | No start for 120s by default, or no progress for 300s; suppressed while a tool runs |
+| Error / Stopped | `turn/end` reported error, aborted, or another non-completed reason |
+| Superseded | A newer incremental handoff targets the same DSH session |
 
 ## DSH Agent Tools
 

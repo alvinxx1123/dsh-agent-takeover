@@ -20,6 +20,25 @@ const ref = (s) => ({ agent: s.agent, sessionId: s.sessionId })
 const formatSize = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.ceil(n / 1024)) + ' KB')
 const formatTokens = (n) =>
   n >= 1000000 ? (n / 1000000).toFixed(2) + 'M' : n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n || 0)
+const receiptLabels = {
+  admitted: '已入队',
+  running: '执行中',
+  turn_completed: '首轮结束',
+  stalled: '疑似卡住',
+  error: '出错',
+  stopped: '已中止',
+  superseded: '已被新接力接续',
+}
+const TERMINAL_RECEIPT = new Set(['turn_completed', 'error', 'stopped', 'superseded'])
+const formatDuration = (ms) => {
+  if (!Number.isFinite(ms) || ms < 0) return '—'
+  const seconds = Math.floor(ms / 1000)
+  if (seconds < 60) return `${seconds}s`
+  const minutes = Math.floor(seconds / 60)
+  if (minutes < 60) return `${minutes}m ${seconds % 60}s`
+  return `${Math.floor(minutes / 60)}h ${minutes % 60}m`
+}
+const receiptActive = (receipt) => receipt && !TERMINAL_RECEIPT.has(receipt.status)
 const setOptions = (el, list, first) => {
   el.replaceChildren()
   if (first) el.add(new Option(first, ''))
@@ -119,6 +138,7 @@ const drafts = new Map(),
 let data = [],
   workspaces = [],
   history = [],
+  receipts = [],
   names = {},
   filter = 'all',
   direct = false,
@@ -277,6 +297,7 @@ async function load() {
     data = result.sessions.map((s, id) => ({ ...s, id }))
     workspaces = result.workspaces || []
     history = result.history
+    receipts = result.receipts || []
     direct = result.canDirectLaunch
     hostCwd = result.defaultCwd
     names = Object.fromEntries(result.adapters.map((a) => [a.id, a.label]))
@@ -873,19 +894,68 @@ $('launch').onclick = async () => {
 drawer.addEventListener('close', () => {
   $('body').inert = false
 })
-$('history').onclick = () => {
+function receiptStatusLabel(receipt) {
+  if (receipt.status === 'running' && receipt.toolRunning) return '工具运行中'
+  if (receipt.status === 'stalled') {
+    return receipt.stallReason === 'first_step' ? '疑似卡住 · 未开始' : '疑似卡住 · 无进展'
+  }
+  return receiptLabels[receipt.status] || receipt.status || '未知'
+}
+function receiptBlock(receipt) {
+  if (!receipt) return ''
+  const bits = [
+    `<span class="receipt-badge receipt-${esc(receipt.status)}">${esc(receiptStatusLabel(receipt))}</span>`,
+    `<span>${esc(formatDuration(receipt.elapsedMs))}</span>`,
+  ]
+  if (receipt.timeToFirstStepMs != null) {
+    bits.push(`<span>首步 ${esc(formatDuration(receipt.timeToFirstStepMs))}</span>`)
+  }
+  if (receipt.toolCallCount) bits.push(`<span>工具 ${receipt.toolCallCount}</span>`)
+  if (receipt.recallCalls) bits.push(`<span>回查 ${receipt.recallCalls}</span>`)
+  if (receipt.usage?.totalTokens) bits.push(`<span>tok ${esc(formatTokens(receipt.usage.totalTokens))}</span>`)
+  const extras = []
+  if (receipt.status === 'stalled') {
+    const reason = receipt.stallReason === 'first_step' ? '尚未开始执行' : '长时间无新进展'
+    extras.push(
+      `<p class="receipt-hint warn-text">${reason} · 已等待 ${esc(formatDuration(receipt.stalledForMs))}</p>`,
+    )
+  }
+  if (receipt.status === 'error' && receipt.lastError) {
+    extras.push(`<p class="receipt-hint error-text">${esc(receipt.lastError)}</p>`)
+  }
+  if (receipt.status === 'turn_completed' && receipt.lastTurnEndReason && receipt.lastTurnEndReason !== 'completed') {
+    extras.push(`<p class="receipt-hint muted">结束原因：${esc(receipt.lastTurnEndReason)}</p>`)
+  }
+  if (receipt.assistantPreview) {
+    extras.push(`<p class="receipt-preview">${esc(receipt.assistantPreview)}</p>`)
+  }
+  return `<div class="receipt-row">${bits.join('')}</div>${extras.join('')}`
+}
+function renderHistory() {
   $('entries').innerHTML =
     history
-      .map(
-        (
-          h,
-          i,
-        ) => `<section><b>${esc(h.cwd)}</b><p>${esc(new Date(h.at).toLocaleString())} · ${h.incremental ? '增量' : '完整'} · ${h.sources.length} 条来源</p>
+      .map((h, i) => {
+        const receipt = receipts.find((item) => item.historyId === h.id)
+        return `<section><b>${esc(h.cwd)}</b><p>${esc(new Date(h.at).toLocaleString())} · ${h.incremental ? '增量' : '完整'} · ${h.sources.length} 条来源</p>
     <p>DSH · ${esc(h.sessionId)}</p><p>${esc(h.sources.map((s) => s.agent + ' ' + s.sessionId + ' · ' + s.count + ' 条').join(' ／ '))}</p>
+    ${receiptBlock(receipt)}
     ${window !== parent ? '<button data-open="' + i + '">打开 DSH 会话</button>' : ''}
-    ${direct && h.sources.length === 1 ? '<button data-delta="' + i + '">检查增量</button>' : ''}</section>`,
-      )
+    ${direct && h.sources.length === 1 ? '<button data-delta="' + i + '">检查增量</button>' : ''}</section>`
+      })
       .join('') || '<p>本机还没有已确认入队的记录。</p>'
+}
+async function refreshReceipts() {
+  const result = await api('receipts')
+  receipts = result.receipts || []
+  if ($('log').open) renderHistory()
+}
+$('history').onclick = async () => {
+  try {
+    await refreshReceipts()
+  } catch {
+    // Show the last known receipts if the live refresh is unavailable.
+  }
+  renderHistory()
   $('log').showModal()
 }
 $('entries').onclick = async (e) => {
@@ -907,7 +977,7 @@ $('entries').onclick = async (e) => {
 }
 $('closeLog').onclick = () => $('log').close()
 $('wipe').onclick = async () => {
-  if (confirm('仅清除接力历史与增量检查点，保留原会话。确定继续？')) {
+  if (confirm('仅清除接力历史、回执与增量检查点，保留原会话。确定继续？')) {
     try {
       await api('history/clear', {})
       $('log').close()
@@ -917,4 +987,9 @@ $('wipe').onclick = async () => {
     }
   }
 }
+setInterval(() => {
+  if (document.visibilityState !== 'visible') return
+  if (!receipts.some(receiptActive)) return
+  refreshReceipts().catch(() => {})
+}, 5000)
 load()

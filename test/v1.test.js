@@ -18,6 +18,7 @@ const { handleLaunchOnClient } = createRequire(import.meta.url)('../client/index
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'takeover-v1-'))
 process.env.DSH_TAKEOVER_ADAPTERS = path.join(root, 'adapters.json')
 process.env.DSH_TAKEOVER_CACHE_FILE = path.join(root, 'cache.json')
+process.env.DSH_TAKEOVER_RECEIPT_FILE = 'off'
 test.after(() => fs.rmSync(root, { recursive: true, force: true }))
 const user = (content) => ({ role: 'user', content })
 const assistant = (content) => ({ role: 'assistant', content })

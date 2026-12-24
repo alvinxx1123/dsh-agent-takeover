@@ -18,6 +18,7 @@ import {
 import { createTakeoverHandler } from '../src/server.js'
 
 process.env.DSH_TAKEOVER_HISTORY_FILE='off'
+process.env.DSH_TAKEOVER_RECEIPT_FILE='off'
 process.env.DSH_TAKEOVER_CACHE_FILE='off'
 process.env.DSH_TAKEOVER_ADAPTERS='/nonexistent-test-adapters'
 function makeTempDir(prefix) {
@@ -850,6 +851,24 @@ test('v0.6 supports pluggable custom adapters (ZCode/WorkBuddy), global workspac
     assert.equal(launchedCalls[3].request.mode, 'queue')
     assert.equal(launchedCalls[3].request.content[0].type, 'text')
     assert.equal(launchedCalls[3].request.content[0].text, capJson.markdown)
+
+    // 4.1 The launch records a receipt and the mounted handler tracks session events.
+    const receiptRes = await invokeMounted('/api/agent-takeover/api/receipts')
+    const receiptJson = JSON.parse(receiptRes.text)
+    assert.equal(receiptJson.receipts.length, 1)
+    assert.equal(receiptJson.receipts[0].status, 'admitted')
+    assert.equal(receiptJson.receipts[0].targetSessionId, 'dsh-live-session-99')
+    assert.ok(receiptJson.receipts[0].historyId)
+    registeredRoutes[0].handler.onSessionEvent('dsh-live-session-99', {
+      type: 'turn/start',
+      seq: 1,
+      time: Date.now(),
+      data: { turn: 1 },
+    })
+    const runningRes = await invokeMounted('/api/agent-takeover/api/receipts')
+    const runningJson = JSON.parse(runningRes.text)
+    assert.equal(runningJson.receipts[0].status, 'running')
+    assert.equal(runningJson.receipts[0].historyId, receiptJson.receipts[0].historyId)
 
     // 5. Client bridge opens the created session and switches back to main chat panel
     const clientPkg = require('../client/index.cjs')

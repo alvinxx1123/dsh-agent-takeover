@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <code>v0.1.1</code> · <code>Node.js &gt;= 22.19.0</code> · <code>零第三方运行时依赖</code> · <code>MIT License</code>
+  <code>v0.2.0</code> · <code>Node.js &gt;= 22.19.0</code> · <code>零第三方运行时依赖</code> · <code>MIT License</code>
 </p>
 
 <p align="center">
@@ -36,6 +36,16 @@
 ### 确认接力抽屉 · 核心任务、下一步与里程碑回查
 ![确认接力抽屉](docs/images/confirm-drawer.png)
 
+### 接力回执 · 状态、工具/回查与卡住提醒
+![接力回执与卡住提醒](docs/images/receipt-history-demo.png)
+
+## 30 秒上手
+
+1. 在 Codex / Claude Code / Gemini CLI / Antigravity 中正常推进任务；遇到 429、上下文快满或想换模型时停下。
+2. 在 DSH 左侧栏打开「跨端接力」，选择会话，核对目标、下一步与补充要求。
+3. 点击「确认并开始接力」，插件创建或复用 DSH 会话并派发交接胶囊。
+4. 打开「接力历史」查看回执：首轮结束、工具运行中、疑似卡住或出错；点「打开 DSH 会话」查看详情或继续处理。
+
 ## 核心特性
 
 - **零第三方运行时依赖**：纯 Node.js 原生模块实现，无需安装外部依赖或构建步骤，支持 `--ignore-scripts` 安全安装。
@@ -45,6 +55,7 @@
   - **Stage 2 可选模型精炼**：支持调用 DSH 宿主模型或自选 OpenAI 兼容接口（含本机 Ollama），外发前强制规则脱敏并展示外发字段预览，经用户确认后才发送。
 - **按需无损回查（`takeover_recall`）**：原日志始终保持只读。用户可在抽屉内按关键词或里程碑阶段分页检索原文并「补进文档」，接力后的 DSH Agent 也可在卡壳或报错时主动调用 `takeover_recall` 查证原始上下文。
 - **单条 / 多条合并与增量接力**：支持跨会话合并交接，且记录每次确认入队的检查点；源会话后续产生新对话时，可一键「仅发送新增内容」追加到原 DSH 会话。
+- **接力回执与卡住提醒**：派发后持续监听目标 DSH 会话的 `session/event`，在「接力历史」里显示 已入队 / 执行中 / 首轮结束 / 出错 / 已中止 / 疑似卡住；同时记录首步与首工具耗时、工具调用次数、`takeover_recall` 回查次数、token 用量与脱敏后的最近回复摘要。默认 120s 未开始或 300s 无新进展会提示「疑似卡住」（有工具正在运行时不误报）；可用 `DSH_TAKEOVER_FIRST_STEP_TIMEOUT_MS` / `DSH_TAKEOVER_IDLE_TIMEOUT_MS` 调整。回执持久化在 `~/.dsh/takeover-receipts.json`，不会把「首轮结束」说成任务完成。
 - **Claude / DeepSeek 双主题 UI**：内置顶部 4 宫格 KPI 概览、工作区快捷胶囊、分段排序、列表/双列卡片视图切换与抽屉平滑交互。
 
 ## 功能实现原理
@@ -100,7 +111,7 @@ dsh plugin --profile web add github:alvinxx1123/dsh-agent-takeover
 npm pack
 
 # 2. 安装到 DSH Desktop（macOS）
-npx -y @deepseek-ai/dsh@next plugin --profile desktop add "$PWD/dsh-agent-takeover-0.1.1.tgz"
+npx -y @deepseek-ai/dsh@next plugin --profile desktop add "$PWD/dsh-agent-takeover-0.2.0.tgz"
 
 # 3. 完全退出（Cmd + Q）并重新打开 DSH Desktop
 ```
@@ -130,6 +141,19 @@ node bin/dsh-takeover.js recall --agent codex --session "$SESSION_ID" --query "A
    - 点击 **「确认并开始接力 →」**，插件会复核工作区快照并自动创建 DSH 会话、填入交接文档并跳转到对话页；
    - 点击「更多 ▴」可查看完整 Markdown、复制、导出 `.md`，或将本次关键决策保存至项目根目录 `.dsh/takeover-lessons.md`，供后续接力自动挂载。
 6. **增量接力**：当原会话后续新增了对话记录时，从「接力历史」或抽屉顶部提示点击 **「仅发送新增内容」**，即可只把检查点之后的增量内容与最新 Git 状态追加到原 DSH 会话。
+7. **查看接力回执**：打开「接力历史」即可看到每个目标会话的状态、耗时、工具/回查次数、token 与脱敏回复摘要；有活跃回执时每 5 秒刷新。点 **「打开 DSH 会话」** 回到目标会话查看结果或继续处理。状态只代表交接会话的进展，不代表任务验收完成。
+
+### 接力回执怎么读
+
+| 状态 | 含义 |
+| :--- | :--- |
+| 已入队 | 目标 DSH 会话已接受派发，尚未开始首轮 |
+| 执行中 | 首轮已开始 |
+| 工具运行中 | 有工具调用正在执行，不会被判为卡住 |
+| 首轮结束 | 该轮 Agent 已返回；不代表任务验收完成 |
+| 疑似卡住 | 默认 120s 未开始，或 300s 无新进展；有工具运行时不会误报 |
+| 出错 / 已中止 | `turn/end` 返回 error、aborted 等结束原因 |
+| 已被新接力接续 | 同一目标会话又收到了新的增量接力 |
 
 ## DSH Agent 工具调用
 
@@ -170,7 +194,7 @@ node bin/dsh-takeover.js recall --agent codex --session "$SESSION_ID" --query "A
 ## 开发与测试
 
 ```bash
-# 运行全部 27 项单元测试
+# 运行全部 31 项单元测试
 npm test
 
 # 运行解析与缓存性能基准

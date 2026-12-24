@@ -50,6 +50,7 @@ async function launchViaSessionController(
   controller,
   { cwd, title, markdown, autoSend, existingId, requestId },
   workspaceRegistry,
+  readBaseline,
 ) {
   if (!controller || typeof controller.create !== 'function') {
     return { launched: false, mode: 'unavailable' }
@@ -77,6 +78,16 @@ async function launchViaSessionController(
     }
   }
 
+  let baselineSeq
+  if (sessionId && typeof readBaseline === 'function') {
+    try {
+      baselineSeq = await readBaseline(sessionId)
+    } catch {
+      // Baseline is best-effort; a new session can safely start from -1.
+    }
+  }
+  if (!Number.isFinite(baselineSeq) && !existingId) baselineSeq = -1
+
   let autoSent = false
   if (autoSend && markdown && sessionId && typeof controller.prompt === 'function') {
     try {
@@ -100,6 +111,7 @@ async function launchViaSessionController(
     mode: 'host-session',
     sessionId,
     autoSent,
+    ...(Number.isFinite(baselineSeq) ? { baselineSeq } : {}),
   }
 }
 
@@ -308,6 +320,100 @@ async function loadDefineTool() {
   return (def) => def
 }
 
+function sessionReadSignal() {
+  try {
+    if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+      return AbortSignal.timeout(5000)
+    }
+  } catch {
+    // Fall through to a non-expiring signal.
+  }
+  return new AbortController().signal
+}
+
+const eventRecord = (record) => record?.event || record
+
+/**
+ * Adapt the Host Session Controller across the 0.2.x (`inspect`) and 0.2.3+
+ * (`events`) read surfaces. Returns events strictly after `afterSeq`.
+ */
+export function createDshSessionAccess(getController) {
+  const currentController = () =>
+    typeof getController === 'function' ? getController() : undefined
+
+  async function viaInspect(controller, sessionId) {
+    const info = await controller.inspect(sessionId, sessionReadSignal())
+    return Array.isArray(info?.events) ? info.events : []
+  }
+
+  async function readBaseline(sessionId) {
+    const controller = currentController()
+    if (!controller || !sessionId) return undefined
+    try {
+      if (typeof controller.events === 'function') {
+        const page = await controller.events(
+          { address: { kind: 'session', sessionId }, maxMessages: 1 },
+          sessionReadSignal(),
+        )
+        return Number.isFinite(page?.cursor) ? page.cursor : -1
+      }
+      if (typeof controller.inspect === 'function') {
+        const events = await viaInspect(controller, sessionId)
+        const seqs = events.map((event) => Number(event?.seq)).filter(Number.isFinite)
+        return seqs.length ? Math.max(...seqs) : -1
+      }
+    } catch {
+      // Callers fall back to a new-session baseline or disable reconciliation.
+    }
+    return undefined
+  }
+
+  async function readSessionEvents(sessionId, afterSeq = -1) {
+    const controller = currentController()
+    if (!controller || !sessionId) return null
+    const after = Number.isFinite(afterSeq) ? afterSeq : -1
+    try {
+      if (typeof controller.events === 'function') {
+        let beforeSeq
+        const collected = []
+        for (let pageNo = 0; pageNo < 10; pageNo++) {
+          const page = await controller.events(
+            {
+              address: { kind: 'session', sessionId },
+              maxMessages: 200,
+              ...(beforeSeq === undefined ? {} : { beforeSeq }),
+            },
+            sessionReadSignal(),
+          )
+          const records = Array.isArray(page?.records) ? page.records : []
+          const events = records
+            .map(eventRecord)
+            .filter((event) => event && Number.isFinite(Number(event.seq)))
+          if (!events.length) break
+          collected.unshift(...events)
+          const oldest = Math.min(...events.map((event) => Number(event.seq)))
+          if (!page?.hasMore || oldest <= after) break
+          beforeSeq = oldest
+        }
+        return collected
+          .filter((event) => Number(event.seq) > after)
+          .sort((a, b) => Number(a.seq) - Number(b.seq))
+      }
+      if (typeof controller.inspect === 'function') {
+        const events = await viaInspect(controller, sessionId)
+        return events
+          .filter((event) => event && Number.isFinite(Number(event.seq)) && Number(event.seq) > after)
+          .sort((a, b) => Number(a.seq) - Number(b.seq))
+      }
+    } catch {
+      // Keep the last known receipt state when a session is temporarily unreadable.
+    }
+    return null
+  }
+
+  return { readBaseline, readSessionEvents }
+}
+
 export function mountWebRoutes(ctx, config = {}) {
   const mountPath = config.mountPath || DEFAULT_MOUNT_PATH
   const registry = config.registry || createAdapterRegistry(config)
@@ -323,10 +429,18 @@ export function mountWebRoutes(ctx, config = {}) {
 
   const getWorkspaceRegistry = () =>
     typeof ctx?.get === 'function' ? ctx.get('workspaceRegistry') : undefined
+  const sessionAccess = createDshSessionAccess(
+    () => activeSessionController || getSessionController(),
+  )
 
   const sessionLauncher = async (payload) => {
     const ctrl = activeSessionController || getSessionController()
-    return launchViaSessionController(ctrl, payload, getWorkspaceRegistry())
+    return launchViaSessionController(
+      ctrl,
+      payload,
+      getWorkspaceRegistry(),
+      sessionAccess.readBaseline,
+    )
   }
 
   const handler = createTakeoverHandler({
@@ -334,8 +448,16 @@ export function mountWebRoutes(ctx, config = {}) {
     registry,
     basePath: mountPath,
     sessionLauncher,
+    readSessionEvents: sessionAccess.readSessionEvents,
     canLaunch: () => typeof (activeSessionController || getSessionController())?.prompt === 'function',
   })
+
+  if (typeof ctx?.on === 'function') {
+    ctx.on('session/event', (session, event) => {
+      const sessionId = session?.id || session?.header?.id
+      if (sessionId) handler.onSessionEvent?.(sessionId, event)
+    })
+  }
 
   const registerOn = (targetCtx) => {
     if (!targetCtx?.webServer || typeof targetCtx.webServer.register !== 'function') return

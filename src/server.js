@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { createAdapterRegistry } from './adapters.js'
 import { buildMultiSessionCapsule, recallFromSessions, saveProjectLesson } from './capsule.js'
 import { refineCapsule, refinementFields } from './refiner.js'
+import { createReceiptTracker } from './receipts.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const UI_HTML_PATH = path.resolve(__dirname, '../ui/index.html')
@@ -118,6 +119,12 @@ export function createTakeoverHandler(options = {}) {
   const registry = options.registry || createAdapterRegistry(options)
 
   const history = createHistory(options.historyFile)
+  const receipts = createReceiptTracker({
+    file: options.receiptFile,
+    readSessionEvents: options.readSessionEvents,
+    firstStepTimeoutMs: options.receiptTimeouts?.firstStepTimeoutMs,
+    idleTimeoutMs: options.receiptTimeouts?.idleTimeoutMs,
+  })
   const tickets = new Map()
   const updating = new Set()
   const canLaunch = () =>
@@ -128,7 +135,7 @@ export function createTakeoverHandler(options = {}) {
     const lessons = readProjectLessons(cwd)
     return { git, instructions, lessons, stamp: digest([git, instructions, lessons]) }
   }
-  return async (req, res) => {
+  const handler = async (req, res) => {
     try {
       const host = req.headers.host || 'localhost'
       const url = new URL(req.url || '/', `http://${host}`)
@@ -150,8 +157,13 @@ export function createTakeoverHandler(options = {}) {
       if (req.method === 'POST' && routePath === '/api/history/clear') {
         if ([...tickets.values()].some((t) => t.busy)) throw new Error('任务正在派发，稍后重试')
         history.clear()
+        receipts.clear()
         tickets.clear()
         return sendJson(res, 200, { ok: true })
+      }
+      if (req.method === 'GET' && routePath === '/api/receipts') {
+        await receipts.refresh()
+        return sendJson(res, 200, { receipts: receipts.views(), now: Date.now() })
       }
       if (
         req.method === 'GET' &&
@@ -218,6 +230,7 @@ export function createTakeoverHandler(options = {}) {
           counts[a.id] = summary.filter((s) => s.agent === a.id).length
         }
 
+        await receipts.refresh()
         sendJson(res, 200, {
           defaultCwd,
           adapters,
@@ -228,6 +241,7 @@ export function createTakeoverHandler(options = {}) {
           canDirectLaunch: canLaunch(),
           taskTypes,
           history: history.list(),
+          receipts: receipts.views(),
           sessions: summary,
         })
         return
@@ -357,13 +371,33 @@ export function createTakeoverHandler(options = {}) {
             })
           item.result = { ...launch }
           try {
-            history.record({
+            const saved = history.record({
               sessionId: launch.sessionId,
               cwd: item.cwd,
               branch: item.branch,
               sources: item.sources,
               incremental: !!item.historyId,
             })
+            try {
+              const receipt = receipts.admitted({
+                historyId: saved?.id,
+                requestId: 'takeover-' + body.ticket,
+                targetSessionId: launch.sessionId,
+                targetTitle: mask(body.title || '跨端接力任务'),
+                cwd: item.cwd,
+                sources: item.sources.map(({ agent, sessionId, count }) => ({
+                  agent,
+                  sessionId,
+                  count,
+                })),
+                incremental: !!item.historyId,
+                baselineSeq: launch.baselineSeq,
+              })
+              item.result.receiptId = receipt.id
+              await receipts.refresh()
+            } catch {
+              item.result.warning = '任务已入队，但未能保存接力回执'
+            }
           } catch {
             item.result.warning = '任务已入队，但未能保存历史'
           }
@@ -441,6 +475,12 @@ export function createTakeoverHandler(options = {}) {
       sendJson(res, 400, { error: mask(err?.message || '请求失败') })
     }
   }
+
+  handler.onSessionEvent = (sessionId, event) => receipts.onSessionEvent(sessionId, event)
+  handler.refreshReceipts = () => receipts.refresh()
+  handler.getReceipts = () => receipts.views()
+  handler.clearReceipts = () => receipts.clear()
+  return handler
 }
 
 export function createTakeoverServer(options = {}) {

@@ -1603,6 +1603,100 @@ details > :last-child {
   margin-top: 6px;
 }
 
+.receipt-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.receipt-row > span:not(.receipt-badge) {
+  white-space: nowrap;
+}
+
+.receipt-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-soft);
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.receipt-badge.receipt-running {
+  color: var(--sky);
+  background: var(--sky-soft);
+  border-color: color-mix(in srgb, var(--sky) 30%, var(--line));
+}
+
+.receipt-badge.receipt-turn_completed {
+  color: var(--green);
+  background: var(--green-soft);
+  border-color: var(--green-border);
+}
+
+.receipt-badge.receipt-stalled {
+  color: var(--amber);
+  background: var(--amber-soft);
+  border-color: color-mix(in srgb, var(--amber) 28%, var(--line));
+}
+
+.receipt-badge.receipt-error,
+.receipt-badge.receipt-stopped {
+  color: var(--danger);
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
+}
+
+.receipt-badge.receipt-superseded {
+  color: var(--dim);
+}
+
+.receipt-hint {
+  margin: 2px 0 0;
+  font-size: 12px;
+}
+
+.receipt-hint.warn-text {
+  color: var(--amber);
+}
+
+.receipt-hint.error-text {
+  color: var(--danger);
+}
+
+.receipt-hint.muted,
+.receipt-note {
+  color: var(--dim);
+}
+
+.receipt-preview {
+  display: -webkit-box;
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface-soft);
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  line-height: 1.5;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.receipt-note {
+  margin: 0;
+  align-self: center;
+  font-size: 12px;
+}
+
 #message,
 #lessonMsg,
 .warn {

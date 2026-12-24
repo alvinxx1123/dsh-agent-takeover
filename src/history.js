@@ -64,7 +64,9 @@ export function createHistory(
     clear: () => write([]),
     record(row) {
       const rows = list()
-      write([{ ...row, id: randomUUID(), at: new Date().toISOString() }, ...rows].slice(0, 100))
+      const saved = { ...row, id: randomUUID(), at: new Date().toISOString() }
+      write([saved, ...rows].slice(0, 100))
+      return saved
     },
   }
 }

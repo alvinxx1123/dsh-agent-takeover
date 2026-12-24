@@ -1,7 +1,7 @@
 {
   "name": "dsh-agent-takeover",
-  "version": "0.1.1",
-  "description": "Local-first DSH handoffs with source-linked recall, checked previews and incremental continuation.",
+  "version": "0.2.0",
+  "description": "Local-first DSH handoffs with source-linked recall, handoff receipts, checked previews and incremental continuation.",
   "type": "module",
   "main": "src/index.js",
   "exports": {
